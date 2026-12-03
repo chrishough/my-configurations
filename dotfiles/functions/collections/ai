@@ -1,4 +1,6 @@
 #!/bin/zsh
+alias claude-rbr='CLAUDE_CONFIG_DIR="$HOME/.claude-rbr" claude'
+alias claude-emerie='CLAUDE_CONFIG_DIR="$HOME/.claude-emerie" claude'
 
 function csync() {
   ruby "$HOME/.myconfigurations/applications/claude/setup.rb"
