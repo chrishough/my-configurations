@@ -16,7 +16,7 @@ module SetupHelper
 
         export MYCONFIGURATIONS_PRIVATE_PATH="$HOME/.myconfigurations.private"
 
-      Add it to your shell profile (or ~/.myconfigurations.private.keys),
+      Add it to your shell profile (or ~/.myconfigurations.private.settings),
       reload your shell, then re-run this script.
     ERROR
   end
