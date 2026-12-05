@@ -1,0 +1,114 @@
+#!/bin/zsh
+function csync() {
+  ruby "$HOME/.myconfigurations/applications/claude/setup.rb"
+}
+
+# Collects every "claude-*" alias (e.g. those in
+# ~/.myconfigurations.private.settings) into the caller's _ai_names and
+# _ai_descs arrays, so new profiles are picked up automatically.
+function _ai_claude_profiles () {
+  local name value dir
+
+  for name in ${(ko)aliases[(I)claude-*]}; do
+    value=${aliases[$name]}
+
+    if [[ $value == *CLAUDE_CONFIG_DIR=* ]]; then
+      dir=${value#*CLAUDE_CONFIG_DIR=}
+      dir=${dir%% *}
+      dir=${dir//[\"\']/}
+      dir=${dir/\$HOME/\~}
+      value="launch claude using $dir"
+    fi
+
+    _ai_names+=("$name")
+    _ai_descs+=("$value")
+  done
+}
+
+# Interactive picker for claude-* profiles.
+# Arrow keys (or j/k) + Enter, or press the profile's number. q/Esc cancels.
+# Any arguments are passed through to claude, e.g. `cpick --resume`.
+function cpick () {
+  local -a _ai_names _ai_descs
+  local sel=1 key rest i count
+
+  _ai_claude_profiles
+  count=${#_ai_names}
+
+  if (( count == 0 )); then
+    echo "No claude-* aliases found"
+    return 1
+  fi
+
+  tput civis
+  trap 'tput cnorm' EXIT
+  trap 'tput cnorm; echo; return 130' INT
+
+  echo
+  echo "  Select a claude profile (↑/↓ + Enter, number, q to cancel)"
+  echo
+
+  while true; do
+    for (( i = 1; i <= count; i++ )); do
+      if (( i == sel )); then
+        printf "\e[2K  \e[7m %d) %s \e[0m\n" "$i" "${_ai_names[i]}"
+      else
+        printf "\e[2K   %d) %s\n" "$i" "${_ai_names[i]}"
+      fi
+    done
+
+    read -sk1 key
+
+    case $key in
+      $'\e')
+        read -sk2 -t 0.05 rest
+        case $rest in
+          '[A') (( sel = sel > 1 ? sel - 1 : count )) ;;
+          '[B') (( sel = sel < count ? sel + 1 : 1 )) ;;
+          '') echo; return 1 ;;
+        esac
+        ;;
+      k) (( sel = sel > 1 ? sel - 1 : count )) ;;
+      j) (( sel = sel < count ? sel + 1 : 1 )) ;;
+      [1-9])
+        if (( key <= count )); then
+          sel=$key
+          break
+        fi
+        ;;
+      $'\n'|$'\r') break ;;
+      q) echo; return 1 ;;
+    esac
+
+    printf "\e[%dA" "$count"
+  done
+
+  tput cnorm
+  echo
+  echo "  → ${_ai_names[sel]}"
+  echo
+  eval "${aliases[${_ai_names[sel]}]} ${(q)@}"
+}
+
+function aihelp () {
+  local -a _ai_names _ai_descs
+  local name width=12 i
+
+  _ai_names=(csync cpick)
+  _ai_descs=("initialize claude sync" "pick a claude-* profile to launch")
+  _ai_claude_profiles
+
+  for name in $_ai_names; do
+    (( ${#name} > width )) && width=${#name}
+  done
+
+  echo
+  echo "--------------------------------------------------------------------------------"
+  echo
+  for (( i = 1; i <= ${#_ai_names}; i++ )); do
+    printf "  %-${width}s = %s\n" "${_ai_names[i]}" "${_ai_descs[i]}"
+  done
+  echo
+  echo "--------------------------------------------------------------------------------"
+  echo
+}
