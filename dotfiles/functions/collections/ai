@@ -3,11 +3,39 @@ function csync() {
   ruby "$HOME/.myconfigurations/applications/claude/setup.rb"
 }
 
+# Builds help lines for every alias that launches claude with a custom
+# CLAUDE_CONFIG_DIR (e.g. those in ~/.myconfigurations.private.settings),
+# so new profiles show up in aihelp automatically.
 function aihelp () {
+  local -a names descs
+  local name value dir width=12 i
+
+  names=(csync)
+  descs=("initialize claude sync")
+
+  for name in ${(ko)aliases}; do
+    value=${aliases[$name]}
+    [[ $value == *CLAUDE_CONFIG_DIR=* ]] || continue
+
+    dir=${value#*CLAUDE_CONFIG_DIR=}
+    dir=${dir%% *}
+    dir=${dir//[\"\']/}
+    dir=${dir/\$HOME/\~}
+
+    names+=("$name")
+    descs+=("launch claude using $dir")
+  done
+
+  for name in $names; do
+    (( ${#name} > width )) && width=${#name}
+  done
+
   echo
   echo "--------------------------------------------------------------------------------"
   echo
-  echo "  csync        = initialize claude sync"
+  for (( i = 1; i <= ${#names}; i++ )); do
+    printf "  %-${width}s = %s\n" "${names[i]}" "${descs[i]}"
+  done
   echo
   echo "--------------------------------------------------------------------------------"
   echo
